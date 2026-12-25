@@ -730,6 +730,7 @@ class _RoomScreenBase extends State<RoomScreen> {
     );
 
     _mediaEntryScrollController.addListener(_onMediaEntryScroll);
+    HardwareKeyboard.instance.addHandler(_handleVoiceMutePauseKey);
     _startDiagnosticsTimers();
     unawaited(_initializePictureInPicture());
     _joinRoom();
@@ -2678,6 +2679,22 @@ class _RoomScreenBase extends State<RoomScreen> {
     );
   }
 
+  bool _handleVoiceMutePauseKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    final key = event.logicalKey;
+    if (key != LogicalKeyboardKey.pause &&
+        key != LogicalKeyboardKey.mediaPause &&
+        key != LogicalKeyboardKey.mediaPlayPause) {
+      return false;
+    }
+    final voiceChat = _voiceChatManager;
+    if (!_canUseVoiceChat || voiceChat == null || !voiceChat.isConnected) {
+      return false;
+    }
+    voiceChat.toggleMute();
+    return true;
+  }
+
   List<Widget> _buildFullScreenVoiceControls() {
     final voiceChat = _voiceChatManager;
     if (!_canUseVoiceChat || voiceChat == null || !voiceChat.isConnected) {
@@ -3995,6 +4012,7 @@ class _RoomScreenBase extends State<RoomScreen> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleVoiceMutePauseKey);
     _subtitleSelection.dispose();
     _isDisposing = true;
     _p2pEngineOwner.close();
