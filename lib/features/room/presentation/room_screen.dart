@@ -2,6 +2,7 @@ import 'package:synctv_app/features/room/application/danmaku_stream_controller.d
 import 'package:synctv_app/core/format/formatters.dart';
 import 'package:synctv_app/features/room/presentation/widgets/chat_scroll_controller.dart';
 import 'package:synctv_app/core/presentation/image/app_image_preview.dart';
+import 'package:synctv_app/core/presentation/widgets/app_buttons.dart';
 import 'package:synctv_app/core/platform/true_fullscreen.dart';
 import 'package:synctv_app/features/room/presentation/widgets/chat_message_edit_form.dart';
 
@@ -3653,20 +3654,14 @@ class _RoomScreenBase extends State<RoomScreen> {
             valueListenable: _voiceStateRevision,
             builder: (context, _, _) {
               final muted = voiceChat.isMuted;
-              return IconButton(
+              return AppIconButton(
                 key: const Key('playback_voice_mute_button'),
-                icon: Icon(
-                  muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-                  size: 22,
-                ),
-                color: muted ? Colors.redAccent : Colors.white,
+                icon: muted ? Icons.mic_off_rounded : Icons.mic_rounded,
                 tooltip: muted ? context.l10n.unmute : context.l10n.mute,
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints.tightFor(
-                  width: 40,
-                  height: 40,
-                ),
+                size: AppIconButtonSize.sm,
+                style: muted
+                    ? AppIconButtonStyle.destructiveSubtle
+                    : AppIconButtonStyle.ghost,
                 onPressed: voiceChat.toggleMute,
               );
             },
