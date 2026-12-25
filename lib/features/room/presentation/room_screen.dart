@@ -491,6 +491,7 @@ class _RoomScreenBase extends State<RoomScreen> {
   StreamSubscription? _authErrorSubscription;
 
   VoiceChatSession? _voiceChatManager;
+  final ValueNotifier<int> _voiceStateRevision = ValueNotifier<int>(0);
   P2pMediaSession? _p2pMediaManager;
   final _p2pEngineOwner = P2pMediaEngineOwner();
   P2pMediaPlaybackEngine? get _p2pMediaEngine => _p2pEngineOwner.current;
@@ -693,6 +694,7 @@ class _RoomScreenBase extends State<RoomScreen> {
         }
       },
       onStateChange: () {
+        _voiceStateRevision.value++;
         if (mounted) setState(() {});
       },
     );
@@ -3634,10 +3636,42 @@ class _RoomScreenBase extends State<RoomScreen> {
 
   List<PlayerExtraControl> _buildPlaybackOptionControls({
     bool compact = false,
+    bool includeVoiceMute = false,
   }) {
     final entry = _currentStatus?.entry;
     if (entry == null) return const [];
+    final voiceChat = _voiceChatManager;
     return [
+      if (includeVoiceMute &&
+          _canUseVoiceChat &&
+          voiceChat != null &&
+          voiceChat.isConnected)
+        PlayerExtraControl(
+          label: voiceChat.isMuted ? context.l10n.unmute : context.l10n.mute,
+          icon: voiceChat.isMuted ? Icons.mic_off_rounded : Icons.mic_rounded,
+          control: ValueListenableBuilder<int>(
+            valueListenable: _voiceStateRevision,
+            builder: (context, _, __) {
+              final muted = voiceChat.isMuted;
+              return IconButton(
+                key: const Key('playback_voice_mute_button'),
+                icon: Icon(
+                  muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                  size: 22,
+                ),
+                color: muted ? Colors.redAccent : Colors.white,
+                tooltip: muted ? context.l10n.unmute : context.l10n.mute,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 40,
+                  height: 40,
+                ),
+                onPressed: voiceChat.toggleMute,
+              );
+            },
+          ),
+        ),
       if (entry.hasPlaybackChoices)
         PlayerExtraControl(
           label: context.l10n.playbackRoute,
@@ -3897,6 +3931,7 @@ class _RoomScreenBase extends State<RoomScreen> {
     _chatScrollController.dispose();
     _mediaEntryScrollController.dispose();
     unawaited(_voiceChatManager?.dispose());
+    _voiceStateRevision.dispose();
     unawaited(_p2pMediaManager?.dispose());
     _p2pMediaManager = null;
     _activeP2pResources.clear();
@@ -4706,7 +4741,10 @@ class _RoomScreenBase extends State<RoomScreen> {
                 includeLatency: true,
                 videoStyle: true,
               ),
-              extraBottomControls: _buildPlaybackOptionControls(compact: true),
+              extraBottomControls: _buildPlaybackOptionControls(
+                compact: true,
+                includeVoiceMute: true,
+              ),
             );
           },
         ),
