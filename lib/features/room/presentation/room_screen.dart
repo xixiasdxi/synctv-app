@@ -2628,6 +2628,56 @@ class _RoomScreenBase extends State<RoomScreen> {
     );
   }
 
+  void _showFullScreenVoiceVolumeDialog() {
+    final manager = _voiceChatManager;
+    if (manager == null) return;
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    var volume = manager.remoteVolume;
+    unawaited(
+      AppDialogs.showStyledDialog<void>(
+        context: context,
+        title: l10n.voiceVolume,
+        icon: const Icon(Icons.volume_up_rounded),
+        content: StatefulBuilder(
+          builder: (dialogContext, setDialogState) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppSlider(
+                value: volume,
+                min: VoiceChatVolumeRange.min,
+                max: VoiceChatVolumeRange.max,
+                divisions: 40,
+                label: '${(volume * 100).round()}%',
+                onChanged: (value) {
+                  setDialogState(() => volume = value);
+                  manager.setRemoteVolume(value);
+                  _voiceStateRevision.value++;
+                },
+              ),
+              Center(
+                child: Text(
+                  '${(volume * 100).round()}%',
+                  style: theme.textTheme.labelLarge,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.voiceVolumeHint,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: const [],
+      ),
+    );
+  }
+
   List<Widget> _buildFullScreenVoiceControls() {
     final voiceChat = _voiceChatManager;
     if (!_canUseVoiceChat || voiceChat == null || !voiceChat.isConnected) {
@@ -2661,7 +2711,7 @@ class _RoomScreenBase extends State<RoomScreen> {
                   ? Icons.volume_up_rounded
                   : Icons.volume_down_rounded,
               tooltip: context.l10n.voiceVolume,
-              onPressed: _showVoiceVolumeDialog,
+              onPressed: _showFullScreenVoiceVolumeDialog,
             );
           },
         ),
