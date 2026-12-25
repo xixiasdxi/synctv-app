@@ -2722,9 +2722,14 @@ class _RoomScreenBase extends State<RoomScreen> {
           valueListenable: _voiceStateRevision,
           builder: (context, _, _) {
             final muted = voiceChat.isMuted;
-            return voiceButton(
+            return AppIconButton(
+              key: const Key('playback_voice_mute_button'),
               icon: muted ? Icons.mic_off_rounded : Icons.mic_rounded,
               tooltip: muted ? context.l10n.unmute : context.l10n.mute,
+              size: AppIconButtonSize.sm,
+              style: muted
+                  ? AppIconButtonStyle.destructive
+                  : AppIconButtonStyle.ghost,
               onPressed: voiceChat.toggleMute,
             );
           },
