@@ -2628,12 +2628,77 @@ class _RoomScreenBase extends State<RoomScreen> {
     );
   }
 
+  List<Widget> _buildFullScreenVoiceControls() {
+    final voiceChat = _voiceChatManager;
+    if (!_canUseVoiceChat || voiceChat == null || !voiceChat.isConnected) {
+      return const [];
+    }
+    AppIconButton voiceButton({
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback onPressed,
+    }) {
+      return AppIconButton(
+        icon: icon,
+        tooltip: tooltip,
+        size: AppIconButtonSize.sm,
+        style: AppIconButtonStyle.ghost,
+        onPressed: onPressed,
+      );
+    }
+
+    return [
+      IconTheme(
+        data: const IconThemeData(color: Colors.white),
+        child: ValueListenableBuilder<int>(
+          valueListenable: _voiceStateRevision,
+          builder: (context, _, _) {
+            final volume = voiceChat.remoteVolume;
+            return voiceButton(
+              icon: volume <= 0
+                  ? Icons.volume_off_rounded
+                  : volume > 1
+                  ? Icons.volume_up_rounded
+                  : Icons.volume_down_rounded,
+              tooltip: context.l10n.voiceVolume,
+              onPressed: _showVoiceVolumeDialog,
+            );
+          },
+        ),
+      ),
+      IconTheme(
+        data: const IconThemeData(color: Colors.white),
+        child: ValueListenableBuilder<int>(
+          valueListenable: _voiceStateRevision,
+          builder: (context, _, _) {
+            final muted = voiceChat.isMuted;
+            return voiceButton(
+              icon: muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+              tooltip: muted ? context.l10n.unmute : context.l10n.mute,
+              onPressed: voiceChat.toggleMute,
+            );
+          },
+        ),
+      ),
+      IconTheme(
+        data: const IconThemeData(color: Colors.white),
+        child: voiceButton(
+          icon: Icons.call_end_rounded,
+          tooltip: context.l10n.leaveVoice,
+          onPressed: () => unawaited(voiceChat.leave()),
+        ),
+      ),
+    ];
+  }
+
   Widget? _buildPlaybackDiagnosticsBadges({
     bool compact = false,
     bool includeLatency = false,
     bool videoStyle = false,
+    bool includeVoiceControls = false,
   }) {
     final badges = <Widget>[
+      if (includeVoiceControls) ..._buildFullScreenVoiceControls(),
       if (includeLatency)
         _buildServerLatencyBadge(compact: compact, videoStyle: videoStyle),
     ];
@@ -3636,36 +3701,10 @@ class _RoomScreenBase extends State<RoomScreen> {
 
   List<PlayerExtraControl> _buildPlaybackOptionControls({
     bool compact = false,
-    bool includeVoiceMute = false,
   }) {
     final entry = _currentStatus?.entry;
     if (entry == null) return const [];
-    final voiceChat = _voiceChatManager;
     return [
-      if (includeVoiceMute &&
-          _canUseVoiceChat &&
-          voiceChat != null &&
-          voiceChat.isConnected)
-        PlayerExtraControl(
-          label: voiceChat.isMuted ? context.l10n.unmute : context.l10n.mute,
-          icon: voiceChat.isMuted ? Icons.mic_off_rounded : Icons.mic_rounded,
-          control: ValueListenableBuilder<int>(
-            valueListenable: _voiceStateRevision,
-            builder: (context, _, _) {
-              final muted = voiceChat.isMuted;
-              return AppIconButton(
-                key: const Key('playback_voice_mute_button'),
-                icon: muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-                tooltip: muted ? context.l10n.unmute : context.l10n.mute,
-                size: AppIconButtonSize.sm,
-                style: muted
-                    ? AppIconButtonStyle.destructiveSubtle
-                    : AppIconButtonStyle.ghost,
-                onPressed: voiceChat.toggleMute,
-              );
-            },
-          ),
-        ),
       if (entry.hasPlaybackChoices)
         PlayerExtraControl(
           label: context.l10n.playbackRoute,
@@ -4734,11 +4773,9 @@ class _RoomScreenBase extends State<RoomScreen> {
                 compact: true,
                 includeLatency: true,
                 videoStyle: true,
+                includeVoiceControls: true,
               ),
-              extraBottomControls: _buildPlaybackOptionControls(
-                compact: true,
-                includeVoiceMute: true,
-              ),
+              extraBottomControls: _buildPlaybackOptionControls(compact: true),
             );
           },
         ),
