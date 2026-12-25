@@ -3651,7 +3651,7 @@ class _RoomScreenBase extends State<RoomScreen> {
           icon: voiceChat.isMuted ? Icons.mic_off_rounded : Icons.mic_rounded,
           control: ValueListenableBuilder<int>(
             valueListenable: _voiceStateRevision,
-            builder: (context, _, __) {
+            builder: (context, _, _) {
               final muted = voiceChat.isMuted;
               return IconButton(
                 key: const Key('playback_voice_mute_button'),
