@@ -2782,7 +2782,7 @@ class _RoomScreenBase extends State<RoomScreen> {
     }
     return [
       Positioned(
-        left: 12,
+        left: 62,
         top: 0,
         bottom: 0,
         child: Center(
@@ -2792,7 +2792,7 @@ class _RoomScreenBase extends State<RoomScreen> {
         ),
       ),
       Positioned(
-        right: 12,
+        right: 62,
         top: 0,
         bottom: 0,
         child: Center(
