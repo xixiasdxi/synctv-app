@@ -2735,29 +2735,70 @@ class _RoomScreenBase extends State<RoomScreen> {
       ),
       IconTheme(
         data: const IconThemeData(color: Colors.white),
-        child: ValueListenableBuilder<int>(
-          valueListenable: _voiceStateRevision,
-          builder: (context, _, _) {
-            final muted = voiceChat.isMuted;
-            return AppIconButton(
-              key: const Key('playback_voice_mute_button'),
-              icon: muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-              tooltip: muted ? context.l10n.unmute : context.l10n.mute,
-              size: AppIconButtonSize.sm,
-              style: muted
-                  ? AppIconButtonStyle.destructive
-                  : AppIconButtonStyle.ghost,
-              onPressed: voiceChat.toggleMute,
-            );
-          },
-        ),
-      ),
-      IconTheme(
-        data: const IconThemeData(color: Colors.white),
         child: voiceButton(
           icon: Icons.call_end_rounded,
           tooltip: context.l10n.leaveVoice,
           onPressed: () => unawaited(voiceChat.leave()),
+        ),
+      ),
+    ];
+  }
+
+  Widget _buildFullScreenSideMuteButton({required Key buttonKey}) {
+    final voiceChat = _voiceChatManager;
+    if (!_canUseVoiceChat || voiceChat == null || !voiceChat.isConnected) {
+      return const SizedBox.shrink();
+    }
+    return ValueListenableBuilder<int>(
+      valueListenable: _voiceStateRevision,
+      builder: (context, _, _) {
+        final muted = voiceChat.isMuted;
+        return Material(
+          color: muted ? Colors.transparent : const Color(0x99000000),
+          shape: const CircleBorder(),
+          child: IconTheme(
+            data: const IconThemeData(color: Colors.white),
+            child: AppIconButton(
+              key: buttonKey,
+              icon: muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+              tooltip: muted ? context.l10n.unmute : context.l10n.mute,
+              size: AppIconButtonSize.md,
+              iconSize: 24,
+              style: muted
+                  ? AppIconButtonStyle.destructive
+                  : AppIconButtonStyle.ghost,
+              onPressed: voiceChat.toggleMute,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  List<Widget> _buildFullScreenSideVoiceControls() {
+    final voiceChat = _voiceChatManager;
+    if (!_canUseVoiceChat || voiceChat == null || !voiceChat.isConnected) {
+      return const [];
+    }
+    return [
+      Positioned(
+        left: 12,
+        top: 0,
+        bottom: 0,
+        child: Center(
+          child: _buildFullScreenSideMuteButton(
+            buttonKey: const Key('playback_voice_mute_button_left'),
+          ),
+        ),
+      ),
+      Positioned(
+        right: 12,
+        top: 0,
+        bottom: 0,
+        child: Center(
+          child: _buildFullScreenSideMuteButton(
+            buttonKey: const Key('playback_voice_mute_button_right'),
+          ),
         ),
       ),
     ];
@@ -4848,6 +4889,7 @@ class _RoomScreenBase extends State<RoomScreen> {
                 videoStyle: true,
                 includeVoiceControls: true,
               ),
+              sideControlsBuilder: (_) => _buildFullScreenSideVoiceControls(),
               extraBottomControls: _buildPlaybackOptionControls(compact: true),
             );
           },

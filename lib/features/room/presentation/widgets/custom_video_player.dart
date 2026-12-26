@@ -85,6 +85,10 @@ class CustomVideoPlayer extends StatefulWidget {
   final IconData? exitFullScreenIcon;
   final List<PlayerExtraControl> extraBottomControls;
   final Widget? Function(BuildContext context)? diagnosticsBuilder;
+
+  /// Optional full-screen overlay widgets placed directly in the controls
+  /// stack (typically [Positioned] children along the left/right edges).
+  final List<Widget> Function(BuildContext context)? sideControlsBuilder;
   final PlaybackDiagnosticsContext diagnostics;
   final ValueGetter<PlaybackDiagnosticsContext>? diagnosticsProvider;
   final bool loopPlayback;
@@ -139,6 +143,7 @@ class CustomVideoPlayer extends StatefulWidget {
     this.exitFullScreenIcon,
     this.extraBottomControls = const [],
     this.diagnosticsBuilder,
+    this.sideControlsBuilder,
     this.diagnostics = const PlaybackDiagnosticsContext(),
     this.diagnosticsProvider,
     this.loopPlayback = false,
@@ -3979,6 +3984,9 @@ class _CustomVideoPlayerState extends State<CustomVideoPlayer>
                           ),
                         ),
                       ),
+
+                      if (widget.isFullScreen)
+                        ...?widget.sideControlsBuilder?.call(context),
 
                       // Bottom Bar
                       Positioned(
